@@ -48,7 +48,7 @@
 </style>
 </head>
 <body class="flex-gated">
-<!-- flex-lughati mandatory password gate 2026-12-19: every entry asks before any content -->
+<!-- flex-lughati mandatory fixed-password gate: same password on every device; every entry/refresh asks before any content -->
 <style id="flex-gate-style">
 body.flex-gated{overflow:hidden!important}
 body.flex-gated>*:not(#flex-gate){display:none!important}
@@ -116,12 +116,6 @@ background:linear-gradient(180deg,#fff0a6,#f8d96b 45%,#eab308);box-shadow:0 16px
         <input id="flex-gate-pass" type="password" autocomplete="current-password" aria-label="كلمة السر" required />
         <button class="flex-gate-eye" type="button" id="flex-gate-eye" aria-label="إظهار كلمة السر">👁️</button>
       </div>
-      <div id="flex-gate-confirm-wrap" hidden>
-        <label for="flex-gate-pass2">كرّر كلمة السر</label>
-        <div class="flex-gate-field">
-          <input id="flex-gate-pass2" type="password" autocomplete="new-password" aria-label="كرّر كلمة السر" />
-        </div>
-      </div>
       <div id="flex-gate-err" role="alert" aria-live="polite"></div>
       <button id="flex-gate-btn" type="submit">دخول</button>
       <p class="flex-gate-note" id="flex-gate-note">الدخول للمنصة بكلمة السر فقط، وتُطلب عند كل تحديث للصفحة وبعد 10 دقائق من الدخول.</p>
@@ -131,55 +125,71 @@ background:linear-gradient(180deg,#fff0a6,#f8d96b 45%,#eab308);box-shadow:0 16px
 <script id="flex-gate-script">
 (function(){
 "use strict";
-var LOCK_KEY="flex-lughati-lock-v1";
+/* ===== كلمة سر الموقع الثابتة — مكان واحد فقط =====
+   ضع هنا ملحًا عشوائيًا (salt) وتجزئة PBKDF2-SHA256 لكلمة السر التي يختارها صاحب الموقع.
+   لا تضع كلمة السر نفسها هنا أبدًا، ولا تُحفظ أي كلمة سر في متصفح الزائر.
+   الشكل المطلوب: salt = 32 حرفًا سداسيًا عشريًا على الأقل (عدد زوجي)،
+   hash = 64 حرفًا سداسيًا عشريًا، iterations = 600000.
+   ما دامت القيمتان فارغتين تبقى البوابة مقفلة ومعطّلة، ولا يمكن لأي زائر
+   تعيين كلمة سر من متصفحه أو الدخول. */
+var FIXED_PASSWORD={salt:"6c07587bbb66447d90ed1a7ef2670744",hash:"4aa5a0950569040af356a93f8334e8cf0dc9152a492daa69da348a26fd6ab8d1",iterations:600000};
 var AUTO_LOCK_MS=10*60*1000;
 var unlockDeadline=0;
 var lockTimer=null;
 try{sessionStorage.setItem("flex-lughati-unlocked","1")}catch(e){}
-function getLock(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||"null")}catch(e){return null}}
-function hashPin(salt,pin){
-  var data=salt+"::"+pin;
-  if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
-    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(data)).then(function(buf){
-      return Array.prototype.map.call(new Uint8Array(buf),function(x){return("0"+x.toString(16)).slice(-2)}).join("");
-    });
-  }
-  var h1=0x811c9dc5,h2=0x01000193;
-  for(var i=0;i<data.length;i++){h1=Math.imul(h1^data.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+data.charCodeAt(i),31)>>>0}
-  return Promise.resolve("fnv"+h1.toString(16)+h2.toString(16));
+function isConfigured(){
+  return /^[0-9a-fA-F]{32,}$/.test(FIXED_PASSWORD.salt)&&FIXED_PASSWORD.salt.length%2===0&&
+    /^[0-9a-fA-F]{64}$/.test(FIXED_PASSWORD.hash)&&FIXED_PASSWORD.iterations>=100000;
 }
-function setLock(pin){
-  var salt=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)),function(x){return("0"+x.toString(16)).slice(-2)}).join("");
-  return hashPin(salt,pin).then(function(hash){localStorage.setItem(LOCK_KEY,JSON.stringify({salt:salt,hash:hash}))});
+function hexToBytes(hex){
+  var out=new Uint8Array(hex.length/2);
+  for(var i=0;i<out.length;i++)out[i]=parseInt(hex.substr(i*2,2),16);
+  return out;
+}
+function bytesToHex(buf){
+  return Array.prototype.map.call(new Uint8Array(buf),function(x){return("0"+x.toString(16)).slice(-2)}).join("");
+}
+function timingSafeEqualHex(a,b){
+  if(a.length!==b.length)return false;
+  var diff=0;
+  for(var i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);
+  return diff===0;
 }
 function checkPin(pin){
-  var lock=getLock();if(!lock||!lock.salt||!lock.hash)return Promise.resolve(false);
-  return hashPin(lock.salt,pin).then(function(h){return h===lock.hash});
+  if(!isConfigured())return Promise.resolve(false);
+  if(!(window.crypto&&crypto.subtle&&crypto.subtle.importKey&&crypto.subtle.deriveBits)){
+    return Promise.reject(new Error("WebCrypto unavailable"));
+  }
+  return crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"])
+    .then(function(key){
+      return crypto.subtle.deriveBits(
+        {name:"PBKDF2",salt:hexToBytes(FIXED_PASSWORD.salt),iterations:FIXED_PASSWORD.iterations,hash:"SHA-256"},
+        key,256);
+    })
+    .then(function(bits){return timingSafeEqualHex(bytesToHex(bits),FIXED_PASSWORD.hash.toLowerCase())});
 }
 var form=document.getElementById("flex-gate-form");
 var pass=document.getElementById("flex-gate-pass");
-var pass2=document.getElementById("flex-gate-pass2");
 var err=document.getElementById("flex-gate-err");
 var btn=document.getElementById("flex-gate-btn");
-var firstRun=!getLock();
-if(firstRun){
-  document.getElementById("flex-gate-desc").textContent="أول دخول على هذا المتصفح: عيّن كلمة السر بنفسك، وستُطلب في كل دخول بعد ذلك.";
-  document.getElementById("flex-gate-pass-label").textContent="عيّن كلمة السر (4 أحرف/أرقام على الأقل)";
-  document.getElementById("flex-gate-confirm-wrap").hidden=false;
-  pass.setAttribute("autocomplete","new-password");
-  btn.textContent="حفظ كلمة السر والدخول";
-  document.getElementById("flex-gate-note").textContent="احفظ كلمة السر جيدًا؛ ستُطلب عند كل دخول للموقع على هذا المتصفح.";
+var eye=document.getElementById("flex-gate-eye");
+if(!isConfigured()){
+  document.getElementById("flex-gate-desc").textContent="كلمة سر الموقع الثابتة لم تُضبط بعد.";
+  document.getElementById("flex-gate-note").textContent="الدخول معطّل حتى يضبط صاحب الموقع كلمة السر الثابتة.";
+  err.textContent="البوابة غير مفعّلة بعد.";
+  pass.disabled=true;btn.disabled=true;eye.disabled=true;
+  btn.textContent="غير مفعّل بعد";
 }
-document.getElementById("flex-gate-eye").addEventListener("click",function(){
+eye.addEventListener("click",function(){
   var show=pass.type==="password";
   pass.type=show?"text":"password";
   this.setAttribute("aria-label",show?"إخفاء كلمة السر":"إظهار كلمة السر");
   pass.focus();
 });
 function fail(msg){
-  err.textContent=msg;btn.disabled=false;
+  err.textContent=msg;btn.disabled=!isConfigured();
   form.classList.remove("flex-gate-shake");void form.offsetWidth;form.classList.add("flex-gate-shake");
-  pass.select();pass.focus();
+  if(isConfigured()){pass.select();pass.focus()}
 }
 function lockSite(){
   if(lockTimer){clearInterval(lockTimer);lockTimer=null}
@@ -188,10 +198,12 @@ function lockSite(){
   document.body.classList.add("flex-gated");
   var gate=document.getElementById("flex-gate");
   if(gate)gate.style.display="";
-  pass.value="";if(pass2)pass2.value="";
-  btn.disabled=false;
-  err.textContent="انتهت مدة الدخول (10 دقائق)، أدخل كلمة السر مرة أخرى.";
-  setTimeout(function(){pass.focus()},80);
+  pass.value="";
+  btn.disabled=!isConfigured();
+  err.textContent=isConfigured()?
+    "انتهت مدة الدخول (10 دقائق)، أدخل كلمة السر مرة أخرى.":
+    "البوابة غير مفعّلة بعد.";
+  if(isConfigured())setTimeout(function(){pass.focus()},80);
 }
 function checkAutoLock(){
   if(unlockDeadline&&Date.now()>=unlockDeadline)lockSite();
@@ -209,24 +221,9 @@ document.addEventListener("visibilitychange",checkAutoLock);
 window.addEventListener("focus",checkAutoLock);
 form.addEventListener("submit",function(e){
   e.preventDefault();
+  if(!isConfigured()){fail("البوابة غير مفعّلة بعد.");return}
   var pin=pass.value;
   err.textContent="";
-  if(firstRun){
-    if(pin.length<4){fail("كلمة السر قصيرة: 4 أحرف/أرقام على الأقل.");return}
-    if(pin!==pass2.value){fail("كلمتا السر غير متطابقتين.");return}
-    btn.disabled=true;
-    setLock(pin).then(function(){
-      firstRun=false;
-      document.getElementById("flex-gate-desc").textContent="أدخل كلمة السر للدخول إلى المنصة.";
-      document.getElementById("flex-gate-pass-label").textContent="كلمة السر";
-      document.getElementById("flex-gate-confirm-wrap").hidden=true;
-      pass.setAttribute("autocomplete","current-password");
-      btn.textContent="دخول";
-      document.getElementById("flex-gate-note").textContent="الدخول للمنصة بكلمة السر فقط، وتُطلب عند كل تحديث للصفحة وبعد 10 دقائق من الدخول.";
-      openSite();
-    }).catch(function(){fail("تعذّر حفظ كلمة السر على هذا المتصفح. فعّل التخزين المحلي وحاول مرة أخرى.")});
-    return;
-  }
   if(!pin){fail("اكتب كلمة السر أولًا.");return}
   btn.disabled=true;
   checkPin(pin).then(function(ok){
@@ -234,8 +231,8 @@ form.addEventListener("submit",function(e){
     else{pass.value="";fail("كلمة السر غير صحيحة، حاول مرة أخرى.")}
   }).catch(function(){fail("تعذّر التحقق من كلمة السر، حاول مرة أخرى.")});
 });
-setTimeout(function(){pass.focus()},80);
-window.__flexGate={version:"2026-12-19",firstRun:firstRun,autoLockMs:AUTO_LOCK_MS,lockSite:lockSite,checkAutoLock:checkAutoLock,deadline:function(){return unlockDeadline}};
+if(isConfigured())setTimeout(function(){pass.focus()},80);
+window.__flexGate={version:"2026-12-19-fixed",configured:isConfigured(),autoLockMs:AUTO_LOCK_MS,lockSite:lockSite,checkAutoLock:checkAutoLock,deadline:function(){return unlockDeadline}};
 })();
 </script>
 <div id="root">
