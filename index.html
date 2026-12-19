@@ -47,7 +47,164 @@
   @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
-<body>
+<body class="flex-gated">
+<!-- flex-lughati mandatory password gate 2026-12-19: every entry asks before any content -->
+<style id="flex-gate-style">
+body.flex-gated{overflow:hidden!important}
+body.flex-gated>*:not(#flex-gate){display:none!important}
+#flex-gate{position:fixed;inset:0;z-index:2147483000;direction:rtl;font-family:Cairo,system-ui,Tahoma,sans-serif;color:#fff;overflow:auto;
+background:
+linear-gradient(180deg,rgba(2,11,34,.42),rgba(2,11,34,.30) 42%,rgba(2,11,34,.78)),
+repeating-linear-gradient(90deg,#7c2d12 0 34px,#92400e 34px 52px,#1e3a5f 52px 88px,#7f1d1d 88px 116px,#14532d 116px 148px,#713f12 148px 176px,#312e81 176px 210px,#831843 210px 240px),
+linear-gradient(180deg,#3b2412,#241407)}
+#flex-gate:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.92;
+background:
+repeating-linear-gradient(180deg,transparent 0 158px,rgba(20,10,2,.92) 158px 172px,rgba(146,90,32,.95) 172px 182px,transparent 182px 340px),
+radial-gradient(circle at 82% 12%,rgba(245,197,66,.30),transparent 34%),
+radial-gradient(circle at 12% 88%,rgba(34,211,238,.22),transparent 38%),
+linear-gradient(90deg,rgba(2,11,34,.18),transparent 46%,rgba(2,11,34,.55))}
+#flex-gate:after{content:"✦  ✧        ✦";position:fixed;top:9%;inset-inline-start:6%;color:rgba(245,197,66,.85);font-size:22px;letter-spacing:42px;pointer-events:none;text-shadow:0 0 18px rgba(245,197,66,.8)}
+.flex-gate-photo{position:fixed;bottom:0;left:0;height:min(96vh,980px);width:min(58vw,760px);object-fit:cover;object-position:center top;pointer-events:none;
+-webkit-mask-image:linear-gradient(90deg,#000 72%,transparent 99%),linear-gradient(180deg,#000 88%,transparent 100%);-webkit-mask-composite:source-in;
+mask-image:linear-gradient(90deg,#000 72%,transparent 99%),linear-gradient(180deg,#000 88%,transparent 100%);mask-composite:intersect;
+filter:drop-shadow(28px 18px 42px rgba(0,0,0,.55))}
+.flex-gate-wrap{position:relative;z-index:2;min-height:100dvh;display:flex;align-items:center;justify-content:flex-start;padding:28px clamp(18px,5vw,72px);box-sizing:border-box}
+.flex-gate-card{width:min(430px,100%);box-sizing:border-box;text-align:center;padding:30px 30px 24px;border-radius:26px;
+background:linear-gradient(160deg,rgba(255,244,196,.20),rgba(10,18,38,.58) 46%,rgba(10,18,38,.72));
+border:1.5px solid rgba(245,197,66,.92);box-shadow:0 30px 80px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.35),0 0 0 6px rgba(245,197,66,.08);
+backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+.flex-gate-shield{width:64px;height:64px;margin:0 auto 4px;display:grid;place-items:center;font-size:34px;border-radius:20px;color:#3a2703;
+background:linear-gradient(160deg,#fff3b0,#f5c542 52%,#b8860b);box-shadow:0 14px 34px rgba(245,197,66,.42),inset 0 2px 0 #fffbe6}
+.flex-gate-card h1{margin:6px 0 2px;font-size:clamp(38px,7vw,54px);line-height:1.15;font-weight:900;color:#f8d96b;text-shadow:0 3px 18px rgba(0,0,0,.55)}
+.flex-gate-sub{margin:0;font-weight:800;color:#fff7d6;font-size:16px}
+.flex-gate-name{margin:10px 0 0;font-size:21px;font-weight:900;color:#fff}
+.flex-gate-desc{margin:6px 0 18px;color:#e7edff;font-weight:700;line-height:1.9;font-size:14.5px}
+.flex-gate-card label{display:block;text-align:right;font-weight:900;font-size:14px;margin:12px 2px 7px;color:#fff3c4}
+.flex-gate-field{position:relative}
+.flex-gate-field input{width:100%;box-sizing:border-box;padding:15px 16px 15px 52px;border-radius:14px;border:1.5px solid rgba(245,197,66,.75);
+background:rgba(3,8,24,.72);color:#fff;font:inherit;font-size:18px;font-weight:800;outline:none;text-align:center;letter-spacing:2px}
+.flex-gate-field input:focus{border-color:#f8d96b;box-shadow:0 0 0 4px rgba(245,197,66,.24)}
+.flex-gate-eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#f8d96b;font-size:20px;cursor:pointer;padding:8px;line-height:1}
+#flex-gate-err{min-height:26px;margin:10px 0 2px;color:#fecaca;font-weight:900;font-size:14.5px}
+#flex-gate-btn{width:100%;border:0;cursor:pointer;padding:16px;border-radius:15px;font:inherit;font-size:21px;font-weight:900;color:#332300;
+background:linear-gradient(180deg,#fff0a6,#f8d96b 45%,#eab308);box-shadow:0 16px 36px rgba(234,179,8,.38),inset 0 2px 0 #fffbe6;transition:transform .15s,filter .15s}
+#flex-gate-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#flex-gate-btn:disabled{opacity:.65;cursor:wait;transform:none}
+.flex-gate-note{margin:16px 0 0;color:rgba(255,247,214,.82);font-size:12.5px;font-weight:700;line-height:1.9}
+.flex-gate-shake{animation:flexGateShake .38s}
+@keyframes flexGateShake{0%,100%{transform:translateX(0)}20%{transform:translateX(8px)}40%{transform:translateX(-8px)}60%{transform:translateX(5px)}80%{transform:translateX(-5px)}}
+@media (max-width:760px){
+.flex-gate-photo{width:100vw;height:58dvh;top:0;bottom:auto;object-position:center 18%;
+-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,#000 76%,transparent 100%)}
+.flex-gate-wrap{align-items:flex-end;justify-content:center;padding:18px 16px 24px}
+.flex-gate-card{padding:22px 20px 18px;border-radius:22px}
+.flex-gate-card h1{font-size:38px}.flex-gate-shield{width:52px;height:52px;font-size:27px;border-radius:16px}
+}
+@media (prefers-reduced-motion:reduce){.flex-gate-shake{animation:none}#flex-gate-btn{transition:none}}
+</style>
+<div id="flex-gate" role="dialog" aria-modal="true" aria-labelledby="flex-gate-title">
+  <img class="flex-gate-photo" src="assets/teacher.jpg" alt="الأستاذ شريف الدمرداش" />
+  <div class="flex-gate-wrap">
+    <form class="flex-gate-card" id="flex-gate-form" autocomplete="on">
+      <div class="flex-gate-shield" aria-hidden="true">🛡️</div>
+      <h1 id="flex-gate-title">لغتي الجميلة</h1>
+      <p class="flex-gate-sub">منصة تعليمية للصف الرابع الابتدائي</p>
+      <p class="flex-gate-name">أ/ شريف الدمرداش</p>
+      <p class="flex-gate-desc" id="flex-gate-desc">أدخل كلمة السر للدخول إلى المنصة.</p>
+      <label for="flex-gate-pass" id="flex-gate-pass-label">كلمة السر</label>
+      <div class="flex-gate-field">
+        <input id="flex-gate-pass" type="password" autocomplete="current-password" aria-label="كلمة السر" required />
+        <button class="flex-gate-eye" type="button" id="flex-gate-eye" aria-label="إظهار كلمة السر">👁️</button>
+      </div>
+      <div id="flex-gate-confirm-wrap" hidden>
+        <label for="flex-gate-pass2">كرّر كلمة السر</label>
+        <div class="flex-gate-field">
+          <input id="flex-gate-pass2" type="password" autocomplete="new-password" aria-label="كرّر كلمة السر" />
+        </div>
+      </div>
+      <div id="flex-gate-err" role="alert" aria-live="polite"></div>
+      <button id="flex-gate-btn" type="submit">دخول</button>
+      <p class="flex-gate-note" id="flex-gate-note">الدخول للمنصة بكلمة السر فقط.</p>
+    </form>
+  </div>
+</div>
+<script id="flex-gate-script">
+(function(){
+"use strict";
+var LOCK_KEY="flex-lughati-lock-v1";
+try{sessionStorage.setItem("flex-lughati-unlocked","1")}catch(e){}
+function getLock(){try{return JSON.parse(localStorage.getItem(LOCK_KEY)||"null")}catch(e){return null}}
+function hashPin(salt,pin){
+  var data=salt+"::"+pin;
+  if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(data)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(x){return("0"+x.toString(16)).slice(-2)}).join("");
+    });
+  }
+  var h1=0x811c9dc5,h2=0x01000193;
+  for(var i=0;i<data.length;i++){h1=Math.imul(h1^data.charCodeAt(i),0x01000193)>>>0;h2=Math.imul(h2+data.charCodeAt(i),31)>>>0}
+  return Promise.resolve("fnv"+h1.toString(16)+h2.toString(16));
+}
+function setLock(pin){
+  var salt=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)),function(x){return("0"+x.toString(16)).slice(-2)}).join("");
+  return hashPin(salt,pin).then(function(hash){localStorage.setItem(LOCK_KEY,JSON.stringify({salt:salt,hash:hash}))});
+}
+function checkPin(pin){
+  var lock=getLock();if(!lock||!lock.salt||!lock.hash)return Promise.resolve(false);
+  return hashPin(lock.salt,pin).then(function(h){return h===lock.hash});
+}
+var form=document.getElementById("flex-gate-form");
+var pass=document.getElementById("flex-gate-pass");
+var pass2=document.getElementById("flex-gate-pass2");
+var err=document.getElementById("flex-gate-err");
+var btn=document.getElementById("flex-gate-btn");
+var firstRun=!getLock();
+if(firstRun){
+  document.getElementById("flex-gate-desc").textContent="أول دخول على هذا المتصفح: عيّن كلمة السر بنفسك، وستُطلب في كل دخول بعد ذلك.";
+  document.getElementById("flex-gate-pass-label").textContent="عيّن كلمة السر (4 أحرف/أرقام على الأقل)";
+  document.getElementById("flex-gate-confirm-wrap").hidden=false;
+  pass.setAttribute("autocomplete","new-password");
+  btn.textContent="حفظ كلمة السر والدخول";
+  document.getElementById("flex-gate-note").textContent="احفظ كلمة السر جيدًا؛ ستُطلب عند كل دخول للموقع على هذا المتصفح.";
+}
+document.getElementById("flex-gate-eye").addEventListener("click",function(){
+  var show=pass.type==="password";
+  pass.type=show?"text":"password";
+  this.setAttribute("aria-label",show?"إخفاء كلمة السر":"إظهار كلمة السر");
+  pass.focus();
+});
+function fail(msg){
+  err.textContent=msg;btn.disabled=false;
+  form.classList.remove("flex-gate-shake");void form.offsetWidth;form.classList.add("flex-gate-shake");
+  pass.select();pass.focus();
+}
+function openSite(){
+  try{sessionStorage.setItem("flex-lughati-unlocked","1")}catch(e){}
+  document.body.classList.remove("flex-gated");
+  var gate=document.getElementById("flex-gate");if(gate)gate.remove();
+}
+form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var pin=pass.value;
+  err.textContent="";
+  if(firstRun){
+    if(pin.length<4){fail("كلمة السر قصيرة: 4 أحرف/أرقام على الأقل.");return}
+    if(pin!==pass2.value){fail("كلمتا السر غير متطابقتين.");return}
+    btn.disabled=true;
+    setLock(pin).then(openSite).catch(function(){fail("تعذّر حفظ كلمة السر على هذا المتصفح. فعّل التخزين المحلي وحاول مرة أخرى.")});
+    return;
+  }
+  if(!pin){fail("اكتب كلمة السر أولًا.");return}
+  btn.disabled=true;
+  checkPin(pin).then(function(ok){
+    if(ok)openSite();
+    else{pass.value="";fail("كلمة السر غير صحيحة، حاول مرة أخرى.")}
+  }).catch(function(){fail("تعذّر التحقق من كلمة السر، حاول مرة أخرى.")});
+});
+setTimeout(function(){pass.focus()},80);
+window.__flexGate={version:"2026-12-19",firstRun:firstRun};
+})();
+</script>
 <div id="root">
   <div id="splash">
     <div>
